@@ -1,0 +1,222 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+<title>MineList — Minecraft Serverlar Ro‘yxati</title>
+
+<meta name="description" content="MineList — eng yaxshi Minecraft serverlarini toping, serveringizni bepul joylashtiring va yangi o‘yinchilar bilan tanishing.">
+
+<meta name="keywords" content="MineList, Minecraft servers, Minecraft serverlar, SMP, Survival, Anarchy, Minigames">
+
+<meta name="author" content="MineList">
+
+<meta name="robots" content="index, follow">
+
+<meta name="theme-color" content="#101110">
+
+<meta property="og:title" content="MineList — Minecraft Serverlar">
+<meta property="og:description" content="Minecraft serverlarini toping va o‘z serveringizni bepul joylashtiring.">
+<meta property="og:type" content="website">
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">Mine<span>List</span></div>
+
+        <nav>
+            <a href="#">Bosh sahifa</a>
+            <a href="#">Serverlar</a>
+            <a href="add-server.html">Server qo‘shish</a>
+        </nav>
+
+        <div id="authArea">
+    <a href="login.html" class="login">Kirish</a>
+</div>
+    </header>
+
+    <main>
+    <section class="hero">
+        <h1>Minecraft serverlaringni top!</h1>
+        <p>Eng yaxshi Minecraft serverlarini shu yerdan top.</p>
+
+        <div class="search">
+            <input type="text" placeholder="Server nomini qidirish...">
+            <button>Qidirish</button>
+        </div>
+    </section>
+
+    <section class="servers-section">
+        <h2>Minecraft serverlari</h2>
+        <div id="servers"></div>
+    </section>
+
+</main>
+
+       
+    </main>
+
+    <script src="script.js"></script>
+    
+<script type="module">
+import { db } from "./firebase.js";
+
+import {
+    collection,
+    getDocs
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const serverList = document.getElementById("servers");
+
+async function loadServers() {
+    try {
+        const snapshot = await getDocs(collection(db, "servers"));
+
+        console.log("Firebase serverlar:", snapshot.size);
+        console.log("Server ma'lumotlari:", snapshot.docs.map(doc => doc.data()));
+
+        serverList.innerHTML = "";
+
+        snapshot.forEach((doc) => {
+            const server = doc.data();
+
+            if (server.status !== "approved") return;
+
+            const card = document.createElement("div");
+            card.className = "server-card";
+
+            const image = document.createElement("img");
+            image.src = "images/" + (server.image || "server1.jpg");
+            image.className = "server-image";
+
+            const name = document.createElement("h3");
+            name.textContent = server.name;
+
+            const ip = document.createElement("p");
+            ip.textContent = "IP: " + server.ip;
+
+            const version = document.createElement("p");
+            version.textContent = "Versiya: " + server.version;
+
+            const modes = document.createElement("p");
+            modes.textContent = "Rejimlar: " + (server.modes || []).join(", ");
+
+            const description = document.createElement("p");
+            description.textContent = server.description || "";
+
+            const copy = document.createElement("button");
+            copy.textContent = "IP nusxalash";
+
+            copy.onclick = async () => {
+                await navigator.clipboard.writeText(server.ip);
+                alert("IP nusxalandi!");
+            };
+
+            card.append(image, name, ip, version, modes, description, copy);
+            serverList.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Serverlarni yuklashda xato:", error);
+    }
+}
+
+loadServers();
+</script>
+
+</script>
+    <script type="module">
+import { auth, db } from "./firebase.js";
+
+import {
+    collection,
+    addDoc,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const form = document.getElementById("serverForm");
+
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const user = auth.currentUser;
+
+    if (!user) {
+        alert("Avval akkauntingizga kiring!");
+        return;
+    }
+
+    const modes = Array.from(
+        form.querySelectorAll('input[type="checkbox"]:checked')
+    ).map(item => item.value);
+
+    if (modes.length === 0) {
+        alert("Kamida bitta server rejimini tanlang!");
+        return;
+    }
+
+    const server = {
+        name: document.getElementById("serverName").value.trim(),
+        ip: document.getElementById("serverIp").value.trim(),
+        version: document.getElementById("serverVersion").value.trim(),
+        modes: modes,
+        description: document.getElementById("serverDescription").value.trim(),
+        image: document.getElementById("serverImage").value,
+        status: "approved",
+        ownerId: user.uid,
+        createdAt: serverTimestamp()
+    };
+
+    try {
+        await addDoc(collection(db, "servers"), server);
+        alert("🎉 Serveringiz MineList saytiga muvaffaqiyatli qo‘shildi!");
+        form.reset();
+    } catch (error) {
+        console.error(error);
+        alert("Xatolik: " + error.message);
+    }
+});
+</script>
+    
+    <script type="module">
+import { auth } from "./firebase.js";
+import {
+    onAuthStateChanged,
+    signOut
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const area = document.getElementById("authArea");
+
+onAuthStateChanged(auth, (user) => {
+    area.innerHTML = "";
+
+    if (user) {
+        const name = document.createElement("span");
+        name.textContent = user.displayName || user.email;
+
+        const logout = document.createElement("button");
+        logout.textContent = "Chiqish";
+
+        logout.onclick = async () => {
+            await signOut(auth);
+            location.reload();
+        };
+
+        area.append(name, logout);
+    } else {
+        const link = document.createElement("a");
+        link.href = "register.html";
+        link.className = "login";
+        link.textContent = "Registratsiya";
+        area.append(link);
+    }
+});
+</script>
+</body>
+</html>
+

@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MineList - Kirish</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="logo">Mine<span>List</span></div>
+    <nav>
+        <a href="index.html">Bosh sahifa</a>
+        <a href="register.html">Registratsiya</a>
+    </nav>
+</header>
+
+<main class="add-server">
+    <h2>Akkauntga kirish</h2>
+    <p>MineList'ga xush kelibsiz!</p>
+
+    <form id="loginForm">
+        <input type="email" id="email"
+               placeholder="Email manzil" required>
+
+        <input type="password" id="password"
+               placeholder="Parol" required>
+
+        <button type="submit">Kirish</button>
+    </form>
+
+    <p id="message"></p>
+    <p>Akkauntingiz yo‘qmi?
+       <a href="register.html">Ro‘yxatdan o‘tish</a>
+    </p>
+</main>
+
+<script type="module">
+import { auth } from "./firebase.js";
+import {
+    signInWithEmailAndPassword
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+    const message = document.getElementById("message");
+
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+        window.location.href = "index.html";
+    } catch (error) {
+        message.textContent = "Xatolik: " + error.message;
+        message.style.color = "red";
+    }
+});
+</script>
+
+</body>
+</html>

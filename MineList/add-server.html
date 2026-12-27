@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MineList — Server qo‘shish</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>MineList</h1>
+        <nav>
+            <a href="index.html">Bosh sahifa</a>
+            <a href="index.html#servers">Serverlar</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="add-server">
+            <h2>Server qo‘shish</h2>
+            <p>O‘z Minecraft serveringni MineList'ga joylashtir!</p>
+
+            
+    <h2>Server qo‘shish</h2>
+    <p>O‘z Minecraft serveringni MineList'ga joylashtir!</p>
+
+    
+<form id="serverForm">
+    <input type="text" id="serverName" placeholder="Server nomi" required>
+
+    <input type="text" id="serverIp" placeholder="Server IP manzili" required>
+
+    <input type="text" id="serverVersion" placeholder="Minecraft versiyasi" required>
+
+    <h3>Server rejimlari</h3>
+
+    <label><input type="checkbox" value="Survival"> Survival</label>
+    <label><input type="checkbox" value="Minigames"> Minigames</label>
+    <label><input type="checkbox" value="Anarchy"> Anarchy</label>
+    <label><input type="checkbox" value="Custom"> O‘ziga xos server</label>
+    <label><input type="checkbox" value="All Modes"> Hamma rejimlar</label>
+
+    <textarea id="serverDescription" placeholder="Server haqida qisqacha ma'lumot"></textarea>
+
+    <h3>Server rasmini tanlang</h3>
+
+<div class="image-gallery">
+    <label>
+        <input type="radio" name="serverImage" value="server1.jpg" checked>
+        <img src="images/server1.jpg" alt="Rasm 1">
+    </label>
+
+    <label>
+        <input type="radio" name="serverImage" value="server2.jpg">
+        <img src="images/server2.jpg" alt="Rasm 2">
+    </label>
+
+    <label>
+        <input type="radio" name="serverImage" value="server3.png">
+        <img src="images/server3.png" alt="Rasm 3">
+    </label>
+
+    <label>
+        <input type="radio" name="serverImage" value="server4.png">
+        <img src="images/server4.png" alt="Rasm 4">
+    </label>
+
+    <label>
+        <input type="radio" name="serverImage" value="server5.png">
+        <img src="images/server5.png" alt="Rasm 5">
+    </label>
+
+    <label>
+        <input type="radio" name="serverImage" value="server6.png">
+        <img src="images/server6.png" alt="Rasm 6">
+    </label>
+</div>
+
+    <button type="submit">Serverni qo‘shish</button>
+
+</form>
+
+<p id="loginNotice" hidden>
+    Server qo‘shish uchun avval
+    <a href="login.html">akkauntingizga kiring</a>
+    yoki <a href="register.html">ro‘yxatdan o‘ting</a>.
+</p>
+        </section>
+    </main>
+<script type="module">
+import { auth, db } from "./firebase.js";
+
+import {
+    collection,
+    addDoc,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const form = document.getElementById("serverForm");
+form.hidden = true;
+
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const user = auth.currentUser;
+
+    if (!user) {
+    window.location.href = "login.html";
+    return;
+}
+
+    const modes = Array.from(
+        form.querySelectorAll('input[type="checkbox"]:checked')
+    ).map(item => item.value);
+
+    if (modes.length === 0) {
+        alert("Kamida bitta server rejimini tanlang!");
+        return;
+    }
+
+    const server = {
+        name: document.getElementById("serverName").value.trim(),
+        ip: document.getElementById("serverIp").value.trim(),
+        version: document.getElementById("serverVersion").value.trim(),
+        modes: modes,
+        description: document.getElementById("serverDescription").value.trim(),
+        image: form.querySelector('input[name="serverImage"]:checked').value,
+        status: "approved",
+        ownerId: user.uid,
+        createdAt: serverTimestamp()
+    };
+
+    try {
+        await addDoc(collection(db, "servers"), server);
+        alert("🎉 Serveringiz MineList saytiga muvaffaqiyatli qo‘shildi!");
+        form.reset();
+    } catch (error) {
+        console.error(error);
+        alert("Xatolik: " + error.message);
+    }
+});
+</script>
+    
+    <script type="module">
+import { auth } from "./firebase.js";
+import {
+    onAuthStateChanged,
+    signOut
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const area = document.getElementById("authArea");
+const form = document.getElementById("serverForm");
+
+onAuthStateChanged(auth, (user) => {
+    form.hidden = !user;
+document.getElementById("loginNotice").hidden = !!user;
+    area.innerHTML = "";
+
+    if (user) {
+        const name = document.createElement("span");
+        name.textContent = user.displayName || user.email;
+
+        const logout = document.createElement("button");
+        logout.textContent = "Chiqish";
+
+        logout.onclick = async () => {
+            await signOut(auth);
+            location.reload();
+        };
+
+        area.append(name, logout);
+    } else {
+        const link = document.createElement("a");
+        link.href = "register.html";
+        link.className = "login";
+        link.textContent = "Registratsiya";
+        area.append(link);
+    }
+});
+</script>
+</body>
+</html>
+

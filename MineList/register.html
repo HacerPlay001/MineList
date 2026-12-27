@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MineList - Registratsiya</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="logo">Mine<span>List</span></div>
+    <nav>
+        <a href="index.html">Bosh sahifa</a>
+        <a href="index.html">Serverlar</a>
+    </nav>
+</header>
+
+<main class="add-server">
+    <h2>Akkaunt yaratish</h2>
+    <p>MineList platformasiga xush kelibsiz!</p>
+
+    <form id="registerForm">
+        <input
+            type="text"
+            id="username"
+            placeholder="Foydalanuvchi nomi"
+            required
+        >
+
+        <input
+            type="email"
+            id="email"
+            placeholder="Email manzil"
+            required
+        >
+
+        <input
+            type="password"
+            id="password"
+            placeholder="Parol"
+            required
+            minlength="8"
+        >
+
+        <button type="submit">Ro‘yxatdan o‘tish</button>
+    </form>
+
+    <p>Akkauntingiz bormi? <a href="login.html">Kirish</a></p>
+</main>
+
+<script type="module">
+import { auth } from "./firebase.js";
+import {
+    createUserWithEmailAndPassword,
+    updateProfile,
+    sendEmailVerification
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const form = document.getElementById("registerForm");
+
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const username = document.getElementById("username").value;
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    try {
+        const result = await createUserWithEmailAndPassword(
+            auth, email, password
+        );
+
+        await updateProfile(result.user, {
+            displayName: username
+        });
+
+        await sendEmailVerification(result.user);
+
+        alert("MineList akkauntingiz yaratildi! Emailingizni tasdiqlang.");
+
+    } catch (error) {
+        alert("Xatolik: " + error.message);
+    }
+});
+</script>
+</body>
+</html>
